@@ -1,0 +1,47 @@
+{
+  "name": "dj-set-complete",
+  "version": "1.0.0",
+  "description": "Dual-deck DJ mixing application with persistent song list, dual output routing, and phone crossfader remote",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.djset.complete",
+    "productName": "DJ Set Complete",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "display.html",
+      "lagu.js",
+      "output.js",
+      "crossfader.js",
+      "manual_book.txt",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.music",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "DJ Set Complete requests audio device access so output device names (Laptop, Headset, Bluetooth) can be displayed."
+      }
+    }
+  }
+}

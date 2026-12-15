@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DJ Set Complete</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            background: #0d0f14;
+            color: #e8eaf0;
+            font: 13px system-ui, sans-serif;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 17px;
+            letter-spacing: 6px;
+            margin: 0 0 10px;
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 1fr 300px 1fr;
+            gap: 10px;
+            max-width: 1280px;
+            margin: auto;
+        }
+
+        .panel {
+            background: #171a22;
+            border: 1px solid #272c38;
+            border-radius: 12px;
+            padding: 12px;
+            min-width: 0;
+        }
+
+        .a {
+            --warna: #940000;
+        }
+
+        .b {
+            --warna: #6600ff;
+        }
+
+        .judul {
+            color: var(--warna);
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: monospace;
+            margin: 6px 0;
+        }
+
+        .zoombar {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: #9aa1b2;
+        }
+
+        .zoombar button {
+            padding: 1px 6px;
+            font: 600 11px monospace;
+            border-radius: 4px;
+        }
+
+        .zoombar .zval {
+            min-width: 26px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .zoombar .zval.aktif {
+            color: #fbbf24;
+            font-weight: 700;
+        }
+
+        canvas {
+            width: 100%;
+            height: 70px;
+            background: #0a0c10;
+            border-radius: 6px;
+            cursor: pointer;
+            display: block;
+        }
+
+        .jog {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            margin: 12px auto;
+            position: relative;
+            touch-action: none;
+            cursor: grab;
+            background: repeating-radial-gradient(circle, #111 0 3px, #222 4px 5px);
+            border: 4px solid var(--warna);
+        }
+
+        .jog::before {
+            content: "";
+            position: absolute;
+            inset: 60px;
+            border-radius: 50%;
+            background: var(--warna);
+        }
+
+        .jog::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 6px;
+            width: 4px;
+            height: 52px;
+            background: #fff;
+            margin-left: -2px;
+        }
+
+        .baris {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+            margin-top: 7px;
+            align-items: center;
+        }
+
+        .label {
+            font-size: 11px;
+            color: #9aa1b2;
+            min-width: 62px;
+        }
+
+        kbd.tk {
+            display: inline-block;
+            background: #0a0c10;
+            border: 1px solid #3a4152;
+            border-bottom-width: 2px;
+            border-radius: 4px;
+            padding: 0 5px;
+            margin-left: 2px;
+            font: 600 10px monospace;
+            color: #fbbf24;
+            line-height: 15px;
+        }
+
+        button.aktif kbd.tk {
+            background: rgba(0, 0, 0, .25);
+            color: inherit;
+            border-color: rgba(0, 0, 0, .4);
+        }
+
+        button,
+        .muat,
+        select {
+            background: #222733;
+            color: #fff;
+            border: 1px solid #353c4d;
+            border-radius: 7px;
+            padding: 7px 11px;
+            cursor: pointer;
+            font: 600 12px system-ui;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        button:hover:not(:disabled),
+        .muat:hover {
+            border-color: var(--warna, #fff);
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        button.aktif {
+            background: var(--warna, #e8eaf0);
+            color: #fff;
+        }
+
+        input[type=file] {
+            display: none;
+        }
+
+        input[type=range] {
+            width: 100%;
+            accent-color: var(--warna, #a3a3a3);
+        }
+
+        label.k {
+            display: block;
+            font-size: 11px;
+            color: #9aa1b2;
+            margin-top: 6px;
+        }
+
+        .mixer {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .meter {
+            height: 6px;
+            background: #0a0c10;
+            border-radius: 3px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .meter i {
+            display: block;
+            height: 100%;
+            width: 0;
+            background: var(--warna);
+        }
+
+        .tengah {
+            margin-top: 14px;
+            text-align: center;
+        }
+
+        .dual {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #272c38;
+        }
+
+        .dual select {
+            width: 100%;
+            margin-top: 3px;
+        }
+
+        #dualStatus {
+            color: #9aa1b2;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .pesan {
+            text-align: center;
+            color: #fbbf24;
+            min-height: 18px;
+            margin: 8px 0 0;
+        }
+
+        #bantuan {
+            display: none;
+            max-width: 1280px;
+            margin: 8px auto;
+            padding: 10px;
+            background: #171a22;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        #bantuan.tampil {
+            display: block;
+        }
+
+        #playlist {
+            max-width: 1280px;
+            margin: 10px auto 0;
+            display: none;
+        }
+
+        body.lagu #playlist {
+            display: block;
+        }
+
+        body.lagu .app,
+        body.lagu #bantuan {
+            display: none;
+        }
+
+        #playlist .petunjuk {
+            color: #9aa1b2;
+            line-height: 1.7;
+            margin: 0 0 10px;
+        }
+
+        #playlist kbd,
+        #bantuan kbd {
+            background: #222733;
+            border: 1px solid #353c4d;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font: 600 11px monospace;
+            color: #e8eaf0;
+        }
+
+        #playlist .status {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        #playlist .status .a {
+            color: #c43b3b;
+        }
+
+        #playlist .status .b {
+            color: #9a5cff;
+        }
+
+        #daftar .lagu.dipilih {
+            background: #262b38;
+            outline: 2px solid #fbbf24;
+            outline-offset: -2px;
+        }
+
+        .hint-halaman {
+            text-align: center;
+            color: #9aa1b2;
+            margin: 8px 0 0;
+        }
+
+        #playlist .kepala {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        #daftar .lagu {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px;
+            border-radius: 8px;
+            border-bottom: 1px solid #272c38;
+        }
+
+        #daftar .lagu:hover {
+            background: #1d212b;
+        }
+
+        #daftar .lagu .no {
+            width: 24px;
+            color: #9aa1b2;
+            font-family: monospace;
+        }
+
+        #daftar .lagu .nama {
+            flex: 1;
+            min-width: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #daftar .lagu .ukuran {
+            color: #9aa1b2;
+            font-size: 11px;
+            width: 60px;
+            text-align: right;
+        }
+
+        #daftar .lagu .kirim.a {
+            --warna: #940000;
+        }
+
+        #daftar .lagu .kirim.b {
+            --warna: #6600ff;
+        }
+
+        #daftar .lagu .kirim.a:hover {
+            background: #940000;
+            color: #fff;
+        }
+
+        #daftar .lagu .kirim.b:hover {
+            background: #6600ff;
+            color: #fff;
+        }
+
+        #daftar .lagu.dimuat-a .nama {
+            color: #c43b3b;
+        }
+
+        #daftar .lagu.dimuat-b .nama {
+            color: #9a5cff;
+        }
+
+        .kosong {
+            color: #9aa1b2;
+            margin: 8px 0;
+        }
+
+        body.seret {
+            outline: 3px dashed #fbbf24;
+            outline-offset: -8px;
+        }
+
+        #layarAwal {
+            display: none;
+            max-width: 520px;
+            margin: 48px auto 0;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            text-align: center;
+        }
+
+        body.awal #layarAwal {
+            display: flex;
+        }
+
+        body.awal .app,
+        body.awal #playlist,
+        body.awal #pesan,
+        body.awal #hintHalaman,
+        body.awal #bantuan {
+            display: none;
+        }
+
+        .awal-tombol {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            width: 100%;
+        }
+
+        #btnStartDJ {
+            background: linear-gradient(135deg, #940000, #6600ff);
+            border: 1px solid #9a5cff;
+            padding: 14px 32px;
+            font-size: 15px;
+            letter-spacing: 2px;
+        }
+
+        #btnConnXf {
+            padding: 14px 22px;
+            font-size: 14px;
+        }
+
+        #kotakLink {
+            display: none;
+            width: 100%;
+            background: #0a0c10;
+            border: 1px solid #272c38;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: left;
+        }
+
+        #kotakLink.tampil {
+            display: block;
+        }
+
+        .link-baris {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            align-items: center;
+        }
+
+        .link-baris input {
+            flex: 1;
+            min-width: 0;
+            background: #171a22;
+            color: #4ade80;
+            border: 1px solid #353c4d;
+            border-radius: 6px;
+            padding: 7px 10px;
+            font: 600 12px monospace;
+        }
+
+        @media (max-width: 900px) {
+            .app {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="awal">
+    <h1>DJ SET</h1>
+    <section class="panel" id="layarAwal">
+        <p class="k" style="margin:0;font-size:13px;">Ready to mix? Start the DJ deck or connect your phone as a remote crossfader.</p>
+        <div class="awal-tombol">
+            <button id="btnStartDJ" type="button">START DJ</button>
+            <button id="btnConnXf" type="button">CONNECT YOUR CROSSFADER</button>
+        </div>
+        <div id="kotakLink">
+            <div class="k" style="margin:0">Open this link on your phone (same Wi-Fi / hotspot):</div>
+            <div id="daftarLink"></div>
+        </div>
+    </section>
+    <div class="app">
+        <section class="panel a" id="deckA"></section>
+        <section class="panel">
+            <div class="mixer">
+                <div class="a" id="mixA"></div>
+                <div class="b" id="mixB"></div>
+            </div>
+            <div class="tengah">
+                <label class="k">CROSSFADER (A ↔ B) <kbd class="tk">← →</kbd> <kbd class="tk">Home</kbd>
+                    center</label><input type="range" id="xfader" min="0" max="1" step="0.01" value="0.5">
+                <div class="k" id="xfRemote" style="color:#4ade80"></div>
+                <label class="k">MASTER VOLUME <kbd class="tk">↑ ↓</kbd></label><input type="range" id="master" min="0"
+                    max="1" step="0.01" value="0.8">
+                <label class="k">HEADPHONE VOLUME <kbd class="tk">-</kbd> <kbd class="tk">=</kbd></label><input
+                    type="range" id="hpvol" min="0" max="1" step="0.01" value="0.8">
+                <div class="baris"><button id="split">SPLIT HEADPHONE: OFF <kbd class="tk">Enter</kbd></button></div>
+                <label class="k">Split on: left = headphones, right = speakers (needs a DJ splitter cable)</label>
+                <div class="dual">
+                    <div class="baris">
+                        <button id="dualBtn" type="button">DUAL OUTPUT (LAPTOP + BT): OFF</button>
+                        <button id="scanOut" type="button" title="Scan audio output devices">↻ Scan</button>
+                    </div>
+                    <label class="k">DUAL OUTPUT MODE</label>
+                    <select id="dualMode">
+                        <option value="mirror">Master to Both Outputs (Laptop + Bluetooth)</option>
+                        <option value="dj">DJ Split (Output 1 = Cue, Output 2 = Master)</option>
+                    </select>
+                    <label class="k">OUTPUT 1 (Laptop Speaker)</label>
+                    <select id="out1"></select>
+                    <label class="k">OUTPUT 2 (Bluetooth Speaker)</label>
+                    <select id="out2"></select>
+                    <label class="k">OUTPUT 1 SYNC DELAY: <span id="delayVal">0</span> ms</label>
+                    <input type="range" id="outDelay" min="0" max="400" step="5" value="0">
+                    <div class="k" id="dualStatus"></div>
+                </div>
+            </div>
+        </section>
+        <section class="panel b" id="deckB"></section>
+    </div>
+    <section class="panel" id="playlist">
+        <div class="kepala"><b>SONG LIST</b>
+            <div class="baris" style="margin-top:0">
+                <button id="hapusSemua" type="button" disabled>CLEAR ALL</button>
+                <label class="muat">+ ADD SONGS (N)<input type="file" id="tambah" accept="audio/*" multiple></label>
+            </div>
+        </div>
+        <p class="petunjuk"><kbd>↑</kbd> <kbd>↓</kbd> select song · <kbd>A</kbd> send to Deck A · <kbd>B</kbd> send to
+            Deck B · <kbd>Delete</kbd> remove from list · <kbd>N</kbd> add songs · <kbd>Tab</kbd> or <kbd>Esc</kbd> back
+            to the DJ page</p>
+        <div class="status"><span class="a" id="stA"></span><span class="b" id="stB"></span></div>
+        <div id="daftar">
+            <p class="kosong">No songs yet. Click "Add Songs" or drag audio files onto this page.</p>
+        </div>
+    </section>
+    <p class="pesan" id="pesan"></p>
+    <p class="hint-halaman" id="hintHalaman">Press <kbd>Tab</kbd> to open the song list · hold <kbd>Shift</kbd> for Deck
+        B · <kbd>Shift</kbd>+<kbd>?</kbd> full list</p>
+    <div id="bantuan"><b>Keyboard shortcuts</b> <kbd>Tab</kbd> open song list · (no Shift = Deck A, with Shift = Deck
+        B)<br>
+        Space play · C cue · S sync · T tap · V vinyl · H+1-4 hot cue (+Backspace delete) · L+1-4 loop · I/O/E loop
+        in/out/exit · F FX · G change FX · [ ] FX amount · Q headphone cue · , . tempo · R reset tempo · N/M nudge<br>
+        K/Y/U/J/P/D + ↑↓ = volume/high/mid/low/filter/gain · Alt + ↑/↓ waveform zoom · Alt + →/← fast-forward/reverse · ← → crossfader · ↑↓ master · - = headphone volume · Enter
+        split · ? show/hide</div>
+
+    <script src="lagu.js"></script>
+    <script src="output.js"></script>
+    <script>
+        const $id = id => document.getElementById(id);
+        const pesan = t => $id('pesan').textContent = t;
+        let ctx, masterGain, hpGain, normalOut, splitL, splitR, splitOn = false, dualOutput;
+        const decks = [];
+
+        function siapkanMesin() {
+            if (ctx) { ctx.resume(); return; }
+            ctx = new AudioContext();
+            masterGain = ctx.createGain();
+            hpGain = ctx.createGain();
+            normalOut = ctx.createGain();
+            const merger = ctx.createChannelMerger(2);
+            const mono = () => Object.assign(ctx.createGain(), { channelCount: 1, channelCountMode: 'explicit' });
+            splitL = mono(); splitR = mono();
+            masterGain.connect(normalOut).connect(ctx.destination);
+            hpGain.connect(splitL).connect(merger, 0, 0);
+            masterGain.connect(splitR).connect(merger, 0, 1);
+            merger.connect(ctx.destination);
+            decks.forEach(d => d.rangkai());
+            aturMaster();
+        }
+
+        function aturMaster() {
+            if (!ctx) return;
+            masterGain.gain.value = $id('master').value;
+            hpGain.gain.value = $id('hpvol').value;
+            const dual = dualOutput && dualOutput.aktif();
+            normalOut.gain.value = (splitOn || dual) ? 0 : 1;
+            splitL.gain.value = splitR.gain.value = (!dual && splitOn) ? 1 : 0;
+            const x = +$id('xfader').value;
+            decks[0].n.xf.gain.value = Math.cos(x * Math.PI / 2);
+            decks[1].n.xf.gain.value = Math.sin(x * Math.PI / 2);
+        }
+
+        // Estimate BPM and first beat position from the bass range
+        async function analisisBPM(buffer) {
+            const sr = 11025, durasi = Math.min(buffer.duration, 90);
+            const off = new OfflineAudioContext(1, Math.ceil(durasi * sr), sr);
+            const src = off.createBufferSource(), lp = off.createBiquadFilter();
+            src.buffer = buffer; lp.type = 'lowpass'; lp.frequency.value = 180;
+            src.connect(lp).connect(off.destination); src.start();
+            const data = (await off.startRendering()).getChannelData(0);
+            const hop = 110, fps = sr / hop, env = [];
+            let lalu = 0;
+            for (let i = 0; i + hop <= data.length; i += hop) {
+                let e = 0;
+                for (let j = i; j < i + hop; j++) e += data[j] * data[j];
+                e = Math.sqrt(e / hop);
+                env.push(Math.max(0, e - lalu)); lalu = e;
+            }
+            const at = x => { const i = Math.floor(x), f = x - i; return (env[i] || 0) * (1 - f) + (env[i + 1] || 0) * f; };
+            let bpm = 0, terbaik = 0;
+            for (let k = 700; k <= 1800; k++) {
+                const b = k / 10;
+                const lag = fps * 60 / b;
+                let s = 0;
+                for (let i = 0; i + lag * 2 < env.length; i++) s += env[i] * (at(i + lag) + 0.5 * at(i + lag * 2));
+                s *= 1 - Math.abs(Math.log2(b / 120)) * 0.15;
+                if (s > terbaik) { terbaik = s; bpm = b; }
+            }
+            if (!bpm) return { bpm: 0, awal: 0 };
+            const lag = fps * 60 / bpm;
+            let awal = 0, maks = 0;
+            for (let p = 0; p < lag; p++) {
+                let s = 0;
+                for (let x = p; x < env.length; x += lag) s += at(x);
+                if (s > maks) { maks = s; awal = p / fps; }
+            }
+            return { bpm, awal };
+        }
+
+        function buatDeck(nama) {
+            const sh = '';
+            const K = t => `<kbd class="tk">${sh}${t}</kbd>`;
+            const KS = t => `<kbd class="tk">${t}</kbd>`;
+            const el = $id('deck' + nama), mix = $id('mix' + nama);
+            el.innerHTML = `
+    <div class="judul">DECK ${nama} - no song loaded</div>
+    <div class="info"><span class="waktu">0:00 / 0:00</span><span class="zoombar"><button type="button" class="zout" title="Zoom Out (Alt + ↓)">-</button><span class="zval" title="Click to reset zoom (1x)">1x</span><button type="button" class="zin" title="Zoom In (Alt + ↑)">+</button></span><span class="bpm">BPM --</span></div>
+    <canvas width="600" height="70"></canvas>
+    <div class="jog" title="Drag with mouse or finger"></div>
+    <div class="baris">
+      <label class="muat">LOAD<input type="file" accept="audio/*"></label>
+      <button class="cue">CUE ${K('C')}</button><button class="play">▶ PLAY ${K('Space')}</button>
+      <button class="sync">SYNC ${K('S')}</button><button class="tap">TAP BPM ${K('T')}</button>
+      <button class="vinyl aktif">VINYL ${K('V')}</button>
+    </div>
+    <label class="k">TEMPO <span class="persen">0.0%</span> ${K(', .')} ${K('R')} reset · nudge ${K('N')} ${K('M')}</label>
+    <input type="range" class="tempo" min="0.84" max="1.16" step="0.001" value="1">
+    <div class="baris"><span class="label">HOT ${K('H')}+</span>${[1, 2, 3, 4].map(i => `<button class="hot" data-i="${i - 1}">${i}</button>`).join('')}<button class="hapus">DELETE ${K('H')}+1-4+⌫</button></div>
+    <div class="baris"><span class="label">LOOP ${K('L')}+</span>${[1, 2, 4, 8].map(b => `<button class="auto" data-b="${b}">${b}</button>`).join('')}
+      <button class="in">IN ${K('I')}</button><button class="out">OUT ${K('O')}</button><button class="exit">EXIT ${K('E')}</button></div>
+    <div class="baris"><span class="label">FX ${K('G')}</span>
+      <select class="jenis"><option value="echo">Echo</option><option value="reverb">Reverb</option><option value="flanger">Flanger</option></select>
+      <button class="fx">FX ON/OFF ${K('F')}</button></div>
+    <label class="k">FX AMOUNT ${K('[ ]')}</label><input type="range" class="kadar" min="0" max="1" step="0.01" value="0.5">`;
+
+            const geser = (kelas, teks, min, max, val, kunci) =>
+                `<label class="k">${teks} ${K(kunci + ' + ↑↓')}</label><input type="range" class="${kelas}" min="${min}" max="${max}" step="0.01" value="${val}">`;
+            mix.innerHTML = geser('trim', 'GAIN ' + nama, 0, 2, 1, 'D') + geser('high', 'HIGH', -30, 6, 0, 'Y') +
+                geser('mid', 'MID', -30, 6, 0, 'U') + geser('low', 'LOW', -30, 6, 0, 'J') +
+                geser('filter', 'FILTER (LP ↔ HP)', -1, 1, 0, 'P') + geser('vol', 'VOLUME ' + nama, 0, 1, 0.8, 'K') +
+                `<div class="meter"><i></i></div><div class="baris"><button class="hp">🎧 CUE ${nama} ${K('Q')}</button></div>`;
+
+            const $ = s => el.querySelector(s), $m = s => mix.querySelector(s);
+            const ZOOM_LEVELS = [1, 2, 4, 8, 16];
+            const d = {
+                nama, el, n: {}, buffer: null, balik: null, hiPeaks: [], bpm: 0, awal: 0,
+                playing: false, offset: 0, t0: 0, rate: 1, bend: 1, arah: 1, altSeek: null,
+                src: null, loop: null, loopIn: null,
+                cue: 0, hot: [null, null, null, null], hp: false, fx: false, sudut: 0, zoomIdx: 0, zoom: 1
+            };
+            d.jendela = () => {
+                const total = d.buffer ? d.buffer.duration : 0;
+                if (!total) return { t0: 0, dur: 0, total: 0 };
+                const dur = total / d.zoom;
+                const p = d.posisi();
+                const t0 = Math.max(0, Math.min(total - dur, p - dur / 2));
+                return { t0, dur, total };
+            };
+            d.setZoom = (delta, reset = false) => {
+                d.zoomIdx = reset ? 0 : Math.max(0, Math.min(ZOOM_LEVELS.length - 1, d.zoomIdx + delta));
+                d.zoom = ZOOM_LEVELS[d.zoomIdx];
+                const zv = $('.zval');
+                zv.textContent = d.zoom + 'x';
+                zv.classList.toggle('aktif', d.zoom > 1);
+                if (!reset) pesan(`Deck ${nama} waveform zoom: ${d.zoom}x.`);
+            };
+            $('.zin').onclick = () => { $('.zin').blur(); d.setZoom(1); };
+            $('.zout').onclick = () => { $('.zout').blur(); d.setZoom(-1); };
+            $('.zval').onclick = () => { d.setZoom(0, true); pesan(`Deck ${nama} waveform zoom: 1x.`); };
+
+            d.rangkai = () => {
+                const n = d.n, g = () => ctx.createGain();
+                const biquad = (type, f) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; return b; };
+                n.trim = g(); n.high = biquad('highshelf', 3200); n.mid = biquad('peaking', 1000); n.low = biquad('lowshelf', 250);
+                n.filter = biquad('allpass', 1000); n.post = g(); n.vol = g(); n.xf = g(); n.hp = g();
+                n.meter = ctx.createAnalyser(); n.meter.fftSize = 512;
+                n.trim.connect(n.high).connect(n.mid).connect(n.low).connect(n.filter);
+                n.filter.connect(n.post);
+                n.post.connect(n.meter);
+                n.post.connect(n.vol).connect(n.xf).connect(masterGain);
+                n.post.connect(n.hp).connect(hpGain);   // pre-fader, for headphones
+                n.wet = g(); n.wet.connect(n.post);
+                n.send = { echo: g(), reverb: g(), flanger: g() };
+                Object.values(n.send).forEach(s => { s.gain.value = 0; n.filter.connect(s); });
+                // Echo
+                n.delay = ctx.createDelay(2); const fb = g(); fb.gain.value = 0.5;
+                n.send.echo.connect(n.delay); n.delay.connect(fb).connect(n.delay); n.delay.connect(n.wet);
+                // Reverb
+                const conv = ctx.createConvolver(), ir = ctx.createBuffer(2, ctx.sampleRate * 2, ctx.sampleRate);
+                for (let c = 0; c < 2; c++) {
+                    const x = ir.getChannelData(c);
+                    for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3);
+                }
+                conv.buffer = ir; n.send.reverb.connect(conv).connect(n.wet);
+                // Flanger
+                const fl = ctx.createDelay(0.05), ffb = g(), lfo = ctx.createOscillator(), dalam = g();
+                fl.delayTime.value = 0.004; ffb.gain.value = 0.6; lfo.frequency.value = 0.25; dalam.gain.value = 0.003;
+                lfo.connect(dalam).connect(fl.delayTime); lfo.start();
+                n.send.flanger.connect(fl); fl.connect(ffb).connect(fl); fl.connect(n.wet);
+                d.aturKanal();
+            };
+
+            d.aturKanal = () => {
+                if (!ctx) return;
+                const n = d.n, v = k => +$m('.' + k).value;
+                n.trim.gain.value = v('trim'); n.vol.gain.value = v('vol');
+                ['high', 'mid', 'low'].forEach(k => n[k].gain.value = v(k));
+                const f = v('filter');
+                if (Math.abs(f) < 0.03) { n.filter.type = 'allpass'; n.filter.frequency.value = 1000; }
+                else if (f < 0) { n.filter.type = 'lowpass'; n.filter.frequency.value = 20000 * Math.pow(0.01, -f); }
+                else { n.filter.type = 'highpass'; n.filter.frequency.value = 20 * Math.pow(250, f); }
+                n.hp.gain.value = d.hp ? 1 : 0;
+                for (const k in n.send) n.send[k].gain.value = d.fx && $('.jenis').value === k ? 1 : 0;
+                n.wet.gain.value = +$('.kadar').value;
+                n.delay.delayTime.value = Math.min(2, 0.75 * 60 / ((d.bpm || 120) * d.rate));
+            };
+
+            // ---- Playback ----
+            d.posisi = () => {
+                if (!d.playing) return d.offset;
+                let p = d.offset + (ctx.currentTime - d.t0) * d.rate * d.bend * d.arah;
+                if (d.loop) {
+                    const len = d.loop[1] - d.loop[0];
+                    if (d.arah > 0 && p >= d.loop[1]) p = d.loop[0] + (p - d.loop[0]) % len;
+                    else if (d.arah < 0 && p <= d.loop[0]) p = d.loop[1] - (d.loop[0] - p) % len;
+                }
+                return Math.max(0, Math.min(p, d.buffer.duration));
+            };
+            const patok = () => { d.offset = d.posisi(); if (ctx) d.t0 = ctx.currentTime; };
+            const hentikanSumber = () => {
+                if (!d.src) return;
+                d.src.onended = null; d.src.stop(); d.src.disconnect(); d.src = null;
+            };
+            const tampilPlay = () => $('.play').innerHTML = (d.playing ? '⏸ PAUSE ' : '▶ PLAY ') + K('Space');
+
+            d.play = () => {
+                if (!d.buffer) return;
+                siapkanMesin(); hentikanSumber();
+                if (d.arah > 0 && d.offset >= d.buffer.duration - 0.01) d.offset = 0;
+                if (d.arah < 0 && d.offset <= 0.01) d.offset = d.buffer.duration;
+                const s = ctx.createBufferSource();
+                s.buffer = d.arah < 0 ? d.balik : d.buffer;
+                s.playbackRate.value = d.rate * d.bend;
+                if (d.loop) {
+                    s.loop = true;
+                    if (d.arah < 0) {
+                        s.loopStart = d.buffer.duration - d.loop[1];
+                        s.loopEnd = d.buffer.duration - d.loop[0];
+                    } else {
+                        s.loopStart = d.loop[0];
+                        s.loopEnd = d.loop[1];
+                    }
+                }
+                s.connect(d.n.trim);
+                s.onended = () => {
+                    d.playing = false;
+                    d.offset = d.arah < 0 ? 0 : d.buffer.duration;
+                    d.src = null; tampilPlay();
+                };
+                const startAt = d.arah < 0 ? Math.max(0, d.buffer.duration - d.offset) : d.offset;
+                s.start(0, startAt);
+                d.src = s; d.t0 = ctx.currentTime; d.playing = true; tampilPlay();
+            };
+            d.pause = () => { patok(); d.playing = false; hentikanSumber(); tampilPlay(); };
+            d.mulaiAltSeek = arah => {
+                if (!d.buffer || d.altSeek) return;
+                if (arah < 0 && d.posisi() <= 0.01) return;
+                siapkanMesin();
+                d.altSeek = { jalan: d.playing, arah };
+                if (arah > 0) {
+                    d.arah = 1;
+                    if (d.playing) d.setRate(d.rate, 2);
+                    else { d.bend = 2; d.play(); }
+                } else {
+                    patok();
+                    d.arah = -1;
+                    d.bend = 1;
+                    d.play();
+                }
+            };
+            d.hentiAltSeek = () => {
+                if (!d.altSeek) return;
+                const { jalan } = d.altSeek;
+                d.altSeek = null;
+                patok();
+                const gantiBuffer = d.arah < 0;
+                d.arah = 1;
+                d.bend = 1;
+                if (!jalan) {
+                    if (d.playing) d.pause();
+                } else if (gantiBuffer || (!d.playing && d.offset < d.buffer.duration - 0.01)) {
+                    d.play();
+                } else if (d.playing) {
+                    d.setRate(d.rate, 1);
+                }
+            };
+            d.lompat = t => {
+                if (!d.buffer) return;
+                const jalan = d.playing;
+                if (jalan) d.pause();
+                d.offset = Math.max(0, Math.min(t, d.buffer.duration - 0.01));
+                if (d.loop && (d.offset < d.loop[0] || d.offset >= d.loop[1])) setLoop(null);
+                if (jalan) d.play();
+            };
+
+            d.setRate = (rate, bend = d.bend) => {
+                patok(); d.rate = rate; d.bend = bend;
+                if (d.src) d.src.playbackRate.value = rate * bend;
+                $('.tempo').value = rate;
+                $('.persen').textContent = ((rate - 1) * 100).toFixed(1) + '%';
+                d.aturKanal(); tampilBPM();
+            };
+            const tampilBPM = () => $('.bpm').textContent = 'BPM ' + (d.bpm ? (d.bpm * d.rate).toFixed(1) : '--');
+
+            // ---- Loop ----
+            function setLoop(loop) {
+                patok();
+                d.loop = loop;
+                if (loop && d.offset >= loop[1]) {
+                    d.offset = loop[0];
+                    if (d.playing) d.play();
+                } else if (d.src) {
+                    d.src.loop = !!loop;
+                    if (loop) { d.src.loopStart = loop[0]; d.src.loopEnd = loop[1]; }
+                }
+                el.querySelectorAll('.auto').forEach(b => b.classList.remove('aktif'));
+                $('.out').classList.toggle('aktif', !!loop);
+            }
+            el.querySelectorAll('.auto').forEach(b => b.onclick = () => {
+                if (!d.buffer) return;
+                const awal = d.loop ? d.loop[0] : d.posisi();
+                const akhir = Math.min(d.buffer.duration, awal + b.dataset.b * 60 / (d.bpm || 120));
+                setLoop([awal, akhir]);
+                b.classList.add('aktif');
+            });
+            $('.in').onclick = () => { if (!d.buffer) return; setLoop(null); d.loopIn = d.posisi(); $('.in').classList.add('aktif'); };
+            $('.out').onclick = () => {
+                if (d.loopIn === null || d.posisi() - d.loopIn < 0.05) return pesan('Press IN first, then OUT at a later point.');
+                const akhir = d.posisi();
+                d.loop = null; d.offset = d.loopIn; d.loop = [d.loopIn, akhir];
+                if (d.playing) { d.playing = false; d.play(); }
+                $('.out').classList.add('aktif');
+            };
+            $('.exit').onclick = () => { setLoop(null); d.loopIn = null; $('.in').classList.remove('aktif'); };
+
+            // ---- Load ----
+            d.muat = async file => {
+                siapkanMesin();
+                $('.judul').textContent = `DECK ${nama} - loading...`;
+                try {
+                    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+                    d.pause(); setLoop(null);
+                    Object.assign(d, { buffer, offset: 0, cue: 0, loopIn: null, bpm: 0, arah: 1, bend: 1, altSeek: null, hot: [null, null, null, null] });
+                    el.querySelectorAll('.hot, .in').forEach(b => b.classList.remove('aktif'));
+                    // Reversed copy for backward scratching
+                    d.balik = ctx.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+                    for (let c = 0; c < buffer.numberOfChannels; c++) d.balik.getChannelData(c).set(buffer.getChannelData(c).slice().reverse());
+                    const data = buffer.getChannelData(0), hiCount = 9600, hiBlok = Math.max(1, data.length / hiCount);
+                    d.hiPeaks = Array.from({ length: hiCount }, (_, i) => {
+                        const a = Math.floor(i * hiBlok);
+                        if (a >= data.length) return 0;
+                        const b = Math.min(data.length, Math.max(a + 1, Math.floor((i + 1) * hiBlok)));
+                        let m = 0;
+                        for (let j = a; j < b; j++) {
+                            const v = Math.abs(data[j]);
+                            if (v > m) m = v;
+                        }
+                        return m;
+                    });
+                    d.setZoom(0, true);
+                    $('.judul').textContent = `DECK ${nama} - ${file.name}`;
+                    tampilBPM();
+                    const hasil = await analisisBPM(buffer);
+                    if (d.buffer !== buffer) return;
+                    d.bpm = hasil.bpm; d.awal = hasil.awal;
+                    tampilBPM(); d.aturKanal();
+                } catch (err) {
+                    console.error(err);
+                    $('.judul').textContent = `DECK ${nama} - file could not be read`;
+                }
+            };
+            $('input[type=file]').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) d.muat(f); };
+
+            // ---- Transport ----
+            $('.play').onclick = () => d.playing ? d.pause() : d.play();
+            let pratinjau = false;
+            d.cueDown = () => {
+                if (!d.buffer) return;
+                siapkanMesin();
+                if (d.playing) { d.pause(); d.lompat(d.cue); }
+                else if (Math.abs(d.offset - d.cue) > 0.05) { d.cue = d.offset; pesan(`Cue point saved on deck ${nama}.`); }
+                else { pratinjau = true; d.play(); }
+            };
+            d.cueUp = () => { if (pratinjau) { pratinjau = false; d.pause(); d.lompat(d.cue); } };
+            $('.cue').onpointerdown = e => { try { e.target.setPointerCapture(e.pointerId); } catch { } d.cueDown(); };
+            $('.cue').onpointerup = $('.cue').onpointercancel = () => d.cueUp();
+
+            $('.sync').onclick = () => {
+                const o = decks.find(x => x !== d);
+                if (!d.bpm || !o.bpm) return pesan('SYNC needs a BPM on both decks. Load two songs, or use TAP BPM.');
+                let rate = o.bpm * o.rate / d.bpm;
+                if (rate > 1.5) rate /= 2;
+                if (rate < 0.67) rate *= 2;
+                if (rate < 0.84 || rate > 1.16) return pesan('Tempo difference is over 16%, cannot sync.');
+                d.setRate(rate);
+                if (d.playing && o.playing) {   // align beat phase
+                    const fase = x => { const k = (x.posisi() - x.awal) * x.bpm / 60; return k - Math.floor(k); };
+                    let beda = fase(o) - fase(d);
+                    beda -= Math.round(beda);
+                    d.lompat(d.posisi() + beda * 60 / d.bpm);
+                }
+                pesan(`Deck ${nama} synced.`);
+            };
+
+            let ketukan = [];
+            $('.tap').onclick = () => {
+                const kini = performance.now();
+                if (ketukan.length && kini - ketukan[ketukan.length - 1] > 2000) ketukan = [];
+                ketukan.push(kini);
+                if (ketukan.length < 4) return;
+                d.bpm = 60000 / ((kini - ketukan[0]) / (ketukan.length - 1)) / d.rate;
+                if (d.buffer) d.awal = d.posisi();
+                tampilBPM(); d.aturKanal();
+            };
+
+            $('.tempo').oninput = e => d.setRate(+e.target.value);
+            $('.tempo').ondblclick = () => d.setRate(1);
+
+            // ---- Hot cue ----
+            let modeHapus = false;
+            $('.hapus').onclick = () => { modeHapus = !modeHapus; $('.hapus').classList.toggle('aktif', modeHapus); };
+            el.querySelectorAll('.hot').forEach(b => b.onclick = () => {
+                if (!d.buffer) return;
+                const i = +b.dataset.i;
+                if (modeHapus) { d.hot[i] = null; b.classList.remove('aktif'); $('.hapus').click(); }
+                else if (d.hot[i] === null) { d.hot[i] = d.posisi(); b.classList.add('aktif'); }
+                else { d.lompat(d.hot[i]); if (!d.playing) d.play(); }
+            });
+
+            // ---- Jog wheel ----
+            const jog = $('.jog');
+            let pegang = null;
+            const sudutDari = e => {
+                const r = jog.parentElement.querySelector('.jog').getBoundingClientRect();
+                return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+            };
+            function butiran(dari, geserDetik, lama) {
+                const s = ctx.createBufferSource(), mundur = geserDetik < 0;
+                s.buffer = mundur ? d.balik : d.buffer;
+                s.playbackRate.value = Math.max(0.1, Math.min(4, Math.abs(geserDetik) / lama));
+                s.connect(d.n.trim);
+                s.start(0, Math.max(0, mundur ? d.buffer.duration - dari : dari));
+                s.stop(ctx.currentTime + lama);
+            }
+            jog.onpointerdown = e => {
+                if (!d.buffer) return;
+                siapkanMesin();
+                jog.setPointerCapture(e.pointerId);
+                const scratch = $('.vinyl').classList.contains('aktif') || !d.playing;
+                pegang = { sudut: sudutDari(e), waktu: performance.now(), scratch, jalan: d.playing };
+                if (scratch && d.playing) d.pause();
+            };
+            jog.onpointermove = e => {
+                if (!pegang) return;
+                const kini = performance.now(), s = sudutDari(e);
+                let delta = s - pegang.sudut;
+                delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+                const lama = (kini - pegang.waktu) / 1000;
+                if (lama < 0.02) return;
+                const detik = delta / (2 * Math.PI) * 1.8;
+                pegang.sudut = s; pegang.waktu = kini;
+                if (pegang.scratch) {
+                    butiran(d.offset, detik, Math.min(lama, 0.08));
+                    d.lompat(d.offset + detik);
+                } else {
+                    d.setRate(d.rate, Math.max(0.8, Math.min(1.2, 1 + detik / lama * 0.1)));
+                    clearTimeout(pegang.reset);
+                    pegang.reset = setTimeout(() => d.setRate(d.rate, 1), 100);
+                }
+            };
+            jog.onpointerup = jog.onpointercancel = () => {
+                if (!pegang) return;
+                clearTimeout(pegang.reset);
+                if (d.bend !== 1) d.setRate(d.rate, 1);
+                if (pegang.scratch && pegang.jalan) d.play();
+                pegang = null;
+            };
+            $('.vinyl').onclick = () => $('.vinyl').classList.toggle('aktif');
+
+            // ---- FX, mixer, waveform ----
+            $('.fx').onclick = () => { siapkanMesin(); d.fx = !d.fx; $('.fx').classList.toggle('aktif', d.fx); d.aturKanal(); };
+            $('.jenis').onchange = $('.kadar').oninput = () => d.aturKanal();
+            mix.oninput = () => d.aturKanal();
+            $m('.hp').onclick = () => {
+                siapkanMesin(); d.hp = !d.hp; $m('.hp').classList.toggle('aktif', d.hp); d.aturKanal();
+                if (d.hp && !splitOn) pesan('Turn on SPLIT HEADPHONE to hear the cue separately.');
+            };
+            $('canvas').onclick = e => {
+                if (!d.buffer) return;
+                const { t0, dur } = d.jendela();
+                d.lompat(t0 + (e.offsetX / e.target.clientWidth) * dur);
+            };
+
+            const waktu = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+            const sampel = new Float32Array(512);
+            let terakhir = performance.now();
+            d.gambar = kini => {
+                const dt = Math.max(0, kini - terakhir) / 1000; terakhir = kini;
+                const c = $('canvas'), g = c.getContext('2d');
+                const { t0, dur, total } = d.jendela(), p = d.buffer ? d.posisi() : 0;
+                const x = t => (t - t0) / dur * c.width;
+                g.clearRect(0, 0, c.width, c.height);
+                if (total) {
+                    const warna = nama === 'A' ? '#7b00ff' : '#ff0055';
+                    if (d.loop && d.loop[1] > t0 && d.loop[0] < t0 + dur) {
+                        const lx0 = x(Math.max(t0, d.loop[0])), lx1 = x(Math.min(t0 + dur, d.loop[1]));
+                        g.fillStyle = '#fbbf2455'; g.fillRect(lx0, 0, Math.max(2, lx1 - lx0), 70);
+                    }
+                    const len = d.hiPeaks.length, f0 = t0 / total, fSpan = dur / total;
+                    for (let i = 0; i < c.width; i++) {
+                        const p0 = Math.floor((f0 + (i / c.width) * fSpan) * len);
+                        const p1 = Math.min(len, Math.max(p0 + 1, Math.floor((f0 + ((i + 1) / c.width) * fSpan) * len)));
+                        let v = 0;
+                        for (let j = p0; j < p1; j++) if (d.hiPeaks[j] > v) v = d.hiPeaks[j];
+                        const tCol = t0 + ((i + 0.5) / c.width) * dur;
+                        g.fillStyle = tCol < p ? warna : '#4b5263';
+                        g.fillRect(i, 35 - v * 33, 1, v * 66 + 1);
+                    }
+                    if (d.cue >= t0 && d.cue <= t0 + dur) { g.fillStyle = '#fb923c'; g.fillRect(x(d.cue), 0, 2, 12); }
+                    g.fillStyle = '#4ade80'; d.hot.forEach(h => { if (h !== null && h >= t0 && h <= t0 + dur) g.fillRect(x(h), 58, 3, 12); });
+                    g.fillStyle = '#fff'; g.fillRect(x(p), 0, 2, 70);
+                }
+                $('.waktu').textContent = `${waktu(p)} / ${waktu(total)}`;
+                if (d.playing) d.sudut = (d.sudut + dt * 200 * d.rate * d.bend * d.arah) % 360;
+                else if (pegang) d.sudut = p * 200 % 360;
+                jog.style.transform = `rotate(${d.sudut}deg)`;
+                if (d.n.meter) {
+                    d.n.meter.getFloatTimeDomainData(sampel);
+                    const puncak = sampel.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+                    $m('.meter i').style.width = Math.min(100, puncak * 100) + '%';
+                }
+            };
+            decks.push(d);
+        }
+
+        buatDeck('A'); buatDeck('B');
+        const daftarLagu = buatDaftarLagu({ $id, decks, pesan });
+        dualOutput = buatDualOutput({
+            $id,
+            pesan,
+            getAudio: () => ({ ctx, masterGain, hpGain, siapkanMesin }),
+            onStatusUbah: aturMaster
+        });
+        ['master', 'hpvol'].forEach(id => $id(id).oninput = aturMaster);
+        let xfClientId = Math.random().toString(36).slice(2), xfSyncAktif = false, xfLastSend = 0, xfTimer = null, xfUrls = [];
+        function renderLinkAwal() {
+            const box = $id('daftarLink');
+            if (!box) return;
+            if (!location.protocol.startsWith('http')) {
+                box.innerHTML = '<p class="k" style="color:#fbbf24;margin:8px 0 0">Open via the desktop app or run "node crossfader.js" to activate the phone remote link.</p>';
+                return;
+            }
+            const list = xfUrls.length ? xfUrls : [`${location.origin}/crossfader`];
+            box.innerHTML = '';
+            list.forEach(url => {
+                const row = document.createElement('div');
+                row.className = 'link-baris';
+                const inp = document.createElement('input');
+                inp.type = 'text'; inp.readOnly = true; inp.value = url;
+                inp.onclick = () => inp.select();
+                const cp = document.createElement('button');
+                cp.type = 'button'; cp.textContent = 'Copy';
+                cp.onclick = async () => {
+                    try { await navigator.clipboard.writeText(url); cp.textContent = 'Copied!'; }
+                    catch { inp.select(); document.execCommand('copy'); cp.textContent = 'Copied!'; }
+                    setTimeout(() => cp.textContent = 'Copy', 1500);
+                };
+                row.append(inp, cp);
+                box.appendChild(row);
+            });
+        }
+        $id('btnStartDJ').onclick = () => {
+            $id('btnStartDJ').blur();
+            document.body.classList.remove('awal');
+            siapkanMesin();
+        };
+        $id('btnConnXf').onclick = async () => {
+            $id('btnConnXf').blur();
+            const k = $id('kotakLink');
+            const buka = !k.classList.contains('tampil');
+            k.classList.toggle('tampil', buka);
+            if (buka) {
+                if (location.protocol.startsWith('http')) {
+                    try {
+                        const r = await fetch('/xfader');
+                        const j = await r.json();
+                        if (Array.isArray(j.urls) && j.urls.length) xfUrls = j.urls;
+                    } catch {}
+                }
+                renderLinkAwal();
+            }
+        };
+        function kirimXfader(v, force = false) {
+            if (!xfSyncAktif) return;
+            const post = () => fetch('/xfader', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ value: +v, clientId: xfClientId })
+            }).catch(() => {});
+            const kini = performance.now();
+            if (force || kini - xfLastSend >= 25) {
+                xfLastSend = kini; clearTimeout(xfTimer); xfTimer = null; post();
+            } else if (!xfTimer) {
+                xfTimer = setTimeout(() => { xfLastSend = performance.now(); xfTimer = null; post(); }, 25);
+            }
+        }
+        $id('xfader').oninput = () => { aturMaster(); kirimXfader($id('xfader').value); };
+        $id('xfader').onchange = () => kirimXfader($id('xfader').value, true);
+        if (location.protocol.startsWith('http')) {
+            const es = new EventSource('/xfader/events');
+            es.onopen = () => {
+                xfSyncAktif = true;
+                const el = $id('xfRemote');
+                if (el) el.textContent = 'Phone remote ready: /crossfader';
+            };
+            es.onmessage = e => {
+                try {
+                    const msg = JSON.parse(e.data);
+                    if (Array.isArray(msg.urls) && msg.urls.length) {
+                        xfUrls = msg.urls;
+                        const el = $id('xfRemote');
+                        if (el) el.textContent = 'Phone remote: ' + msg.urls[0];
+                        if ($id('kotakLink').classList.contains('tampil')) renderLinkAwal();
+                    }
+                    if (msg.clientId === xfClientId) return;
+                    $id('xfader').value = msg.value;
+                    aturMaster();
+                } catch {}
+            };
+            es.onerror = () => {
+                if (!xfSyncAktif) es.close();
+            };
+        }
+        $id('split').onclick = () => {
+            siapkanMesin(); splitOn = !splitOn;
+            if (splitOn && dualOutput && dualOutput.aktif()) dualOutput.matikan();
+            $id('split').innerHTML = 'SPLIT HEADPHONE: ' + (splitOn ? 'ON' : 'OFF') + ' <kbd class="tk">Enter</kbd>';
+            $id('split').classList.toggle('aktif', splitOn);
+            aturMaster();
+        };
+
+        // ================= KEYBOARD =================
+        // Without Shift = Deck A, with Shift = Deck B. Uses e.code so Shift+number stays readable.
+        const tahan = new Set();
+        let altDipakai = false;
+        const PREFIX = { KeyH: 'hot', KeyL: 'loop', KeyK: 'vol', KeyY: 'high', KeyU: 'mid', KeyJ: 'low', KeyP: 'filter', KeyD: 'trim' };
+        const awalan = { vol: 0.8, high: 0, mid: 0, low: 0, filter: 0, trim: 1 };
+        let dipakaiPrefix = new Set();
+        const klik = (d, sel) => d.el.querySelector(sel).click();
+        const geserSlider = (el, arah, langkah) => {
+            const a = +el.min, b = +el.max, n = Math.max(a, Math.min(b, +el.value + arah * langkah * (b - a)));
+            el.value = n; el.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const setSlider = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+        const adaFokusForm = () => /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'range';
+
+        addEventListener('keydown', e => {
+            if (document.body.classList.contains('awal')) return;
+            if (e.code === 'AltLeft' || e.code === 'AltRight') {
+                altDipakai = false;
+                return;
+            }
+            if (e.altKey && !e.ctrlKey && !e.metaKey && !adaFokusForm() && !daftarLagu.halamanLagu()) {
+                if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+                    altDipakai = true;
+                    if (!e.repeat) decks[e.shiftKey ? 1 : 0].setZoom(e.code === 'ArrowUp' ? 1 : -1);
+                    return e.preventDefault();
+                }
+                if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+                    altDipakai = true;
+                    if (!e.repeat) decks[e.shiftKey ? 1 : 0].mulaiAltSeek(e.code === 'ArrowRight' ? 1 : -1);
+                    return e.preventDefault();
+                }
+            }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) daftarLagu.bukaHalaman(!daftarLagu.halamanLagu()); return; }
+            if (adaFokusForm()) return;
+            if (daftarLagu.halamanLagu()) {   // song list page shortcuts
+                const k = e.code;
+                if (k === 'Escape') daftarLagu.bukaHalaman(false);
+                else if (k === 'ArrowDown') daftarLagu.geserPilihan(1);
+                else if (k === 'ArrowUp') daftarLagu.geserPilihan(-1);
+                else if (k === 'KeyA' && !e.repeat) daftarLagu.kirimDipilih(0);
+                else if (k === 'KeyB' && !e.repeat) daftarLagu.kirimDipilih(1);
+                else if (k === 'Delete' || k === 'Backspace') daftarLagu.hapusDipilih();
+                else if (k === 'KeyN' && !e.repeat) $id('tambah').click();
+                else if (k === 'Slash' && e.shiftKey) { /* help is shown on the page */ }
+                else return;
+                return e.preventDefault();
+            }
+            const k = e.code, d = decks[e.shiftKey ? 1 : 0], mix = $id('mix' + d.nama);
+            const prefix = [...tahan].find(x => PREFIX[x]);
+            if (PREFIX[k]) { if (!e.repeat) { tahan.add(k); dipakaiPrefix.delete(k); } e.preventDefault(); return; }
+            const digit = /^Digit([1-4])$/.exec(k);
+
+            if (prefix) {  // combinations with prefix keys
+                const jenis = PREFIX[prefix];
+                dipakaiPrefix.add(prefix);
+                if (jenis === 'hot' && digit) {
+                    if (e.repeat) return e.preventDefault();
+                    const i = +digit[1] - 1;
+                    d.hotSedangDitekan = i;
+                    klik(d, `.hot[data-i="${i}"]`);
+                } else if (jenis === 'hot' && k === 'Backspace') {
+                    const i = d.hotSedangDitekan;
+                    if (i === undefined || i === null) return;
+                    // delete the hot cue just pressed (the initial key press already saved or jumped)
+                    klik(d, '.hapus'); klik(d, `.hot[data-i="${i}"]`);
+                    d.hotSedangDitekan = null;
+                } else if (jenis === 'loop' && digit) {
+                    if (!e.repeat) klik(d, `.auto[data-b="${[1, 2, 4, 8][digit[1] - 1]}"]`);
+                } else if (jenis !== 'hot' && jenis !== 'loop') {
+                    const el = mix.querySelector('.' + jenis);
+                    if (k === 'ArrowUp') geserSlider(el, 1, 0.05);
+                    else if (k === 'ArrowDown') geserSlider(el, -1, 0.05);
+                    else if (k === 'Backspace') setSlider(el, awalan[jenis]);
+                    else return;
+                } else return;
+                return e.preventDefault();
+            }
+
+            switch (k) {
+                case 'Space': if (!e.repeat) klik(d, '.play'); break;
+                case 'KeyC': if (!e.repeat) d.cueDown(); break;
+                case 'KeyS': if (!e.repeat) klik(d, '.sync'); break;
+                case 'KeyT': if (!e.repeat) klik(d, '.tap'); break;
+                case 'KeyV': if (!e.repeat) klik(d, '.vinyl'); break;
+                case 'KeyI': if (!e.repeat) klik(d, '.in'); break;
+                case 'KeyO': if (!e.repeat) klik(d, '.out'); break;
+                case 'KeyE': if (!e.repeat) klik(d, '.exit'); break;
+                case 'KeyF': if (!e.repeat) klik(d, '.fx'); break;
+                case 'KeyG': if (!e.repeat) { const s = d.el.querySelector('.jenis'); s.selectedIndex = (s.selectedIndex + 1) % s.length; s.onchange(); pesan(`FX deck ${d.nama}: ${s.value}`); } break;
+                case 'KeyQ': if (!e.repeat) mix.querySelector('.hp').click(); break;
+                case 'KeyR': if (!e.repeat) d.setRate(1); break;
+                case 'Comma': d.setRate(Math.max(0.84, d.rate - 0.001)); break;
+                case 'Period': d.setRate(Math.min(1.16, d.rate + 0.001)); break;
+                case 'KeyN': if (!e.repeat) d.setRate(d.rate, 0.92); break;   // nudge slower
+                case 'KeyM': if (!e.repeat) d.setRate(d.rate, 1.08); break;   // nudge faster
+                case 'BracketLeft': geserSlider(d.el.querySelector('.kadar'), -1, 0.05); break;
+                case 'BracketRight': geserSlider(d.el.querySelector('.kadar'), 1, 0.05); break;
+                case 'ArrowLeft': geserSlider($id('xfader'), -1, 0.05); break;
+                case 'ArrowRight': geserSlider($id('xfader'), 1, 0.05); break;
+                case 'Home': setSlider($id('xfader'), 0.5); break;
+                case 'ArrowUp': geserSlider($id('master'), 1, 0.05); break;
+                case 'ArrowDown': geserSlider($id('master'), -1, 0.05); break;
+                case 'Minus': geserSlider($id('hpvol'), -1, 0.05); break;
+                case 'Equal': geserSlider($id('hpvol'), 1, 0.05); break;
+                case 'Enter': if (!e.repeat) $id('split').click(); break;
+                case 'Slash': if (e.shiftKey && !e.repeat) $id('bantuan').classList.toggle('tampil'); break;
+                default: return;
+            }
+            e.preventDefault();
+        });
+
+        addEventListener('keyup', e => {
+            const k = e.code;
+            if (k === 'AltLeft' || k === 'AltRight') {
+                if (altDipakai) e.preventDefault();
+                altDipakai = false;
+                decks.forEach(d => d.hentiAltSeek());
+                return;
+            }
+            if (k === 'ArrowLeft' || k === 'ArrowRight') decks.forEach(d => d.hentiAltSeek());
+            if (PREFIX[k]) { tahan.delete(k); return; }
+            if (k === 'KeyC') decks.forEach(d => d.cueUp());
+            if (k === 'KeyN' || k === 'KeyM') decks.forEach(d => { if (d.bend !== 1) d.setRate(d.rate, 1); });
+        });
+        addEventListener('blur', () => { tahan.clear(); altDipakai = false; decks.forEach(d => { d.hentiAltSeek(); d.cueUp(); if (d.bend !== 1) d.setRate(d.rate, 1); }); });
+
+        (function ulang(t) { decks.forEach(d => d.gambar(t || performance.now())); requestAnimationFrame(ulang); })();
+    </script>
+</body>
+
+</html>

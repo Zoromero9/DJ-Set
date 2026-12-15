@@ -1,0 +1,385 @@
+================================================================================
+                        DJ SET COMPLETE - USER MANUAL
+================================================================================
+
+1. OVERVIEW & PROJECT FILES
+--------------------------------------------------------------------------------
+DJ Set Complete is a browser-based dual-deck DJ mixing application built with
+the Web Audio API. It lets you load two audio tracks, beatmatch with BPM
+detection and Sync, scratch/pitch-bend with jog wheels, apply EQ/filters/FX,
+manage a persistent song library, and optionally route audio to two separate
+output devices (e.g., laptop speakers and a Bluetooth speaker).
+
+Project files in d:\Z\DJ\:
+  - display.html    : Main DJ interface, audio engine, mixer, decks, and shortcuts.
+  - lagu.js         : Song List manager with automatic IndexedDB browser storage.
+  - output.js       : Dual-output audio router (Laptop + Bluetooth speaker).
+  - crossfader.js   : Local server & phone remote Crossfader (/crossfader).
+  - main.js         : Electron desktop app entry point (Windows & macOS).
+  - package.json    : Electron & electron-builder configuration.
+  - manual_book.txt : This English user manual.
+
+
+2. HOW TO RUN THE APPLICATION
+--------------------------------------------------------------------------------
+Option A - Desktop App via Electron (Recommended for Windows & macOS):
+  1. Install dependencies once:  npm install
+  2. Launch the desktop app   :  npm start
+  3. Build an installer       :  npm run build:win  (on Windows)
+                                 npm run build:mac  (on macOS)
+  * Automatically starts the crossfader server, grants local audio device
+    permissions for Dual Output, and displays the phone remote URL under the
+    crossfader.
+
+Option B - Direct Open (Standard Browser Features):
+  Open display.html directly in a modern browser (Chrome, Edge, or Firefox),
+  or double-click display.html in File Explorer.
+  * Works for: Mixing on Deck A/B, EQ, FX, Song List (IndexedDB), and Split
+    Headphone (with a physical DJ splitter cable).
+  * Limitation: Browsers block audio output device selection on file:// URLs.
+
+Option C - Node Server (Browser + Dual Output + Phone Crossfader Remote):
+  To run in a regular browser with "DUAL OUTPUT (LAPTOP + BT)" and the Phone
+  Crossfader Remote:
+    1. Open PowerShell or Command Prompt in d:\Z\DJ
+    2. Run:  node crossfader.js
+    3. On your laptop, open:  http://localhost:8000/display.html
+    4. On your phone (same Wi-Fi), open the /crossfader URL printed in the
+       terminal (e.g., http://192.168.x.x:8000/crossfader).
+
+
+3. DECK CONTROLS & FEATURES (DECK A & DECK B)
+--------------------------------------------------------------------------------
+Each deck (Deck A in red, Deck B in purple) provides independent playback and
+performance controls:
+
+  * Track Header & Info:
+    Displays the loaded track filename, elapsed/total time, and detected BPM.
+
+  * Waveform Display (Canvas) & Zoom (Shortcuts: Alt + Up / Down):
+    - Visualizes the track amplitude waveform (high-resolution up to 16x zoom).
+    - Use Alt + Up to zoom in and Alt + Down to zoom out on Deck A
+      (hold Shift with Alt + Up / Down for Deck B), or click the - / +
+      buttons above the waveform. Click the zoom badge (e.g., 4x) to reset
+      to 1x.
+    - When zoomed in, the waveform scrolls smoothly around the playhead.
+    - Click anywhere on the waveform to jump (seek) to that exact position.
+    - Markers shown on the waveform:
+        White line   : Current playhead position
+        Orange bar   : Main Cue point
+        Green bars   : Hot Cue points (1-4)
+        Yellow region: Active loop range
+
+  * Jog Wheel & VINYL Mode (Shortcut: V):
+    - Drag circularly with a mouse or touchscreen finger.
+    - When VINYL mode is ON (or the deck is paused), dragging scratches the
+      audio forward and backward.
+    - When VINYL mode is OFF and the deck is playing, dragging temporarily
+      bends playback speed (pitch bend) to nudge beats into alignment.
+
+  * LOAD:
+    Opens a file picker to load a single audio file directly onto that deck.
+    (To save songs into your reusable library, use the Song List page.)
+
+  * PLAY / PAUSE (Shortcut: Space):
+    Starts or pauses playback from the current playhead position.
+
+  * CUE (Shortcut: C):
+    - While playing: pauses and jumps back to the saved Cue point.
+    - While paused away from Cue: sets a new Cue point at the current position.
+    - While paused at Cue: hold to preview playback; release to return to Cue.
+
+  * Automatic BPM Analysis & TAP BPM (Shortcut: T):
+    - Tracks are analyzed automatically when loaded (70.0 - 180.0 BPM range).
+    - If automatic BPM is inaccurate, click or press T in rhythm at least
+      4 times (within 2 seconds between taps) to calculate BPM manually.
+
+  * SYNC (Shortcut: S):
+    - Matches this deck's tempo to the opposite deck's BPM (within +/-16%).
+    - Automatically halves/doubles tempo if one track is near half or double
+      the other's BPM.
+    - If both decks are currently playing, also phase-aligns the beat grid.
+
+  * TEMPO Slider, Reset & Nudge (Shortcuts: , / . / R / N / M):
+    - Adjusts playback speed from -16.0% (0.84x) to +16.0% (1.16x).
+    - Double-click the slider or press R to reset tempo to 0.0% (1.00x).
+    - Hold N (slower, 0.92x) or M (faster, 1.08x) for momentary beat nudging.
+
+  * HOT CUES 1-4 (Shortcuts: H + 1-4, Delete: H + 1-4 + Backspace):
+    - Click an empty pad (1-4) to save the current playback position.
+    - Click a lit pad to jump directly to that position and start playing.
+    - To erase a Hot Cue: click DELETE then click the pad (or hold H + 1-4
+      and press Backspace).
+
+  * LOOPING (Shortcuts: L + 1-4, I / O / E):
+    - Auto Loop (1, 2, 4, 8): Instantly loops 1, 2, 4, or 8 beats based on
+      the current BPM.
+    - Manual Loop: Press IN (I) to mark loop start, OUT (O) to mark loop end
+      and activate the loop, and EXIT (E) to leave and clear the loop.
+
+  * FX (Shortcuts: F = On/Off, G = Switch FX, [ / ] = Amount):
+    - Choose between Echo (tempo-synced delay), Reverb (2s convolution hall),
+      or Flanger (LFO-modulated short delay).
+    - Toggle FX ON/OFF and adjust wet mix level with FX AMOUNT (0% to 100%).
+
+
+4. MIXER & MASTER SECTION (CENTER PANEL)
+--------------------------------------------------------------------------------
+Per-channel controls for Deck A and Deck B:
+  * GAIN (Shortcut: D + Up/Down)   : Input trim gain (0.00x to 2.00x).
+  * HIGH (Shortcut: Y + Up/Down)   : High-shelf EQ at 3200 Hz (-30 to +6 dB).
+  * MID  (Shortcut: U + Up/Down)   : Peaking EQ at 1000 Hz (-30 to +6 dB).
+  * LOW  (Shortcut: J + Up/Down)   : Low-shelf EQ at 250 Hz (-30 to +6 dB).
+  * FILTER (Shortcut: P + Up/Down) : Center = off; left = Low-Pass filter;
+                                     right = High-Pass filter.
+  * VOLUME (Shortcut: K + Up/Down) : Channel fader (0.00 to 1.00) + peak meter.
+  * CUE A / B (Shortcut: Q)        : Sends pre-fader channel audio to the
+                                     headphone cue bus.
+
+Master & Monitoring controls:
+  * CROSSFADER (A <-> B) (Shortcuts: Left/Right, Home = center):
+    Blends between Deck A and Deck B using an equal-power curve. Can also be
+    controlled remotely from a phone via /crossfader when running
+    "node crossfader.js".
+  * MASTER VOLUME (Shortcuts: Up/Down):
+    Controls overall main output volume.
+  * HEADPHONE VOLUME (Shortcuts: - / =):
+    Controls headphone cue bus volume.
+  * SPLIT HEADPHONE (Shortcut: Enter):
+    Routes Cue audio to the Left stereo channel and Master audio to the Right
+    stereo channel for use with a physical DJ splitter cable.
+    (Automatically turns off Dual Output mode if enabled.)
+
+
+5. DUAL-OUTPUT AUDIO ROUTING (LAPTOP + BLUETOOTH) - output.js
+--------------------------------------------------------------------------------
+This feature allows the browser to send audio to two separate physical audio
+output devices simultaneously without a splitter cable (requires running via
+http://localhost in Chrome or Edge).
+
+Controls:
+  * DUAL OUTPUT (LAPTOP + BT): ON/OFF
+    Enables or disables dual-device routing. When ON, standard output is muted
+    and audio is routed exclusively to Output 1 and Output 2.
+
+  * Scan Button (↻ Scan):
+    Rescans connected audio output devices and requests browser audio
+    permission if device labels are hidden (so names like "Speakers (Realtek)"
+    and your Bluetooth speaker name appear in the dropdowns).
+
+  * DUAL OUTPUT MODE:
+    1. Master to Both Outputs (Laptop + Bluetooth) [Mirror Mode]:
+       Plays the Master mix simultaneously on both Output 1 and Output 2.
+    2. DJ Split (Output 1 = Cue, Output 2 = Master):
+       Sends headphone Cue (decks with CUE active) to Output 1 (laptop) and
+       the Master mix to Output 2 (Bluetooth speaker).
+
+  * OUTPUT 1 & OUTPUT 2 Dropdowns:
+    Select the physical device for each output. Make sure Output 1 and Output 2
+    point to two different devices.
+
+  * OUTPUT 1 SYNC DELAY (0 - 400 ms):
+    Active in Mirror Mode. Because Bluetooth speakers typically have 100-250 ms
+    of wireless latency, you can add delay to Output 1 (laptop speaker) so
+    both speakers play in sync without echo.
+
+
+6. SONG LIST & PERSISTENT STORAGE - lagu.js
+--------------------------------------------------------------------------------
+Press Tab at any time to switch between the DJ decks and the Song List page.
+
+  * Adding Songs:
+    Click "+ ADD SONGS (N)" (or press N) to select one or more audio files, or
+    drag and drop audio files anywhere onto the page.
+    Supported formats: audio/* MIME types and .mp3, .wav, .ogg, .flac, .m4a,
+    .aac, .opus.
+
+  * Automatic Persistent Storage (IndexedDB):
+    Added songs are saved locally in the browser's IndexedDB database
+    ("dj-set-storage") along with their original filenames and sizes. When you
+    reopen or refresh the page, your saved song collection reloads
+    automatically.
+
+  * Loading to Decks:
+    Click "-> DECK A" or "-> DECK B" on any row, or select a row with Up/Down
+    arrows and press A or B. Loaded tracks are highlighted in red (Deck A) or
+    purple (Deck B), and deck status is shown above the list.
+
+  * Removing Songs:
+    - Single song: Click the X button on a row, or press Delete / Backspace.
+    - All songs: Click "CLEAR ALL" and confirm to wipe all saved songs from
+      the list and IndexedDB.
+
+
+7. KEYBOARD SHORTCUTS REFERENCE
+--------------------------------------------------------------------------------
+A. DJ Page (No Shift = Deck A, Hold Shift = Deck B):
+  Tab               : Open / close Song List
+  Shift + ?         : Show / hide quick shortcut cheat-sheet
+  Space             : Play / Pause
+  C                 : Cue (set / jump / hold to preview)
+  S                 : Sync BPM & phase
+  T                 : Tap BPM
+  V                 : Toggle Vinyl scratch mode
+  , / .             : Adjust Tempo (- / +)
+  R                 : Reset Tempo to 0.0%
+  N / M             : Nudge slower / faster (hold)
+  H + 1..4          : Set or jump to Hot Cue 1-4
+  H + 1..4 + Backsp : Delete Hot Cue 1-4
+  L + 1..4          : Auto Loop 1, 2, 4, or 8 beats
+  I / O / E         : Manual Loop In / Out / Exit
+  F                 : Toggle FX On/Off
+  G                 : Cycle FX type (Echo -> Reverb -> Flanger)
+  [ / ]             : Decrease / Increase FX Amount
+  Q                 : Toggle Headphone Cue for deck
+  D + Up/Down       : Gain (Trim)         (D + Backspace resets)
+  Y + Up/Down       : EQ High             (Y + Backspace resets)
+  U + Up/Down       : EQ Mid              (U + Backspace resets)
+  J + Up/Down       : EQ Low              (J + Backspace resets)
+  P + Up/Down       : Filter (LP <-> HP)  (P + Backspace resets)
+  K + Up/Down       : Channel Volume      (K + Backspace resets)
+  Alt + Up / Down   : Waveform Zoom In / Out (1x - 16x; add Shift for Deck B)
+  Alt + Right / Left: Hold to Fast-Forward (2x) / Play Backward (add Shift for Deck B)
+
+B. Global Mixer Shortcuts (work with or without Shift):
+  Left / Right      : Move Crossfader left / right
+  Home              : Center Crossfader
+  Up / Down         : Master Volume up / down
+  - / =             : Headphone Volume down / up
+  Enter             : Toggle Split Headphone mode
+
+C. Song List Page:
+  Up / Down         : Select previous / next song
+  A / B             : Send selected song to Deck A / Deck B
+  Delete / Backsp.  : Remove selected song from list & storage
+  N                 : Open file picker to add songs
+  Tab or Esc        : Return to the DJ page
+
+
+8. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+* "Dual Output" says device selection is blocked on file://
+  -> Open the app via a local server (python -m http.server 8000) and visit
+     http://localhost:8000/display.html in Chrome or Edge.
+
+* Output dropdowns only show generic names like "Output Device 1"
+  -> Click "↻ Scan" and allow audio permission when prompted by the browser.
+
+* Echo between laptop and Bluetooth speaker in Mirror Mode
+  -> Increase "OUTPUT 1 SYNC DELAY" gradually (usually between 120 ms and
+     250 ms) until both speakers sound aligned.
+
+* SYNC says tempo difference is over 16%
+  -> Manually adjust one track closer or double-check BPM using TAP BPM (T)
+     if the track was detected at half/double tempo.
+
+* Songs disappear when switching browsers or clearing browser site data
+  -> IndexedDB storage is per browser and per origin (file:// vs localhost).
+     Keep using the same browser and URL (e.g., http://localhost:8000) to
+     retain your saved library.
+
+
+9. DJ GLOSSARY (EXPLANATION OF CUE, MID, GAIN & OTHER TERMS)
+--------------------------------------------------------------------------------
+If you are new to DJing, here is what each DJ term in this app means and how
+it is used during a mix:
+
+  * CUE (Deck CUE Button):
+    A saved starting point (marker) in a track—commonly placed on the first
+    beat of a drop or intro. Pressing CUE while playing stops the track and
+    snaps it back to that marker so you can launch it cleanly on beat.
+
+  * HEADPHONE CUE (🎧 CUE A / CUE B):
+    A monitoring switch that sends a deck's audio to your headphones BEFORE
+    its channel volume fader (pre-fader). This lets you privately listen to
+    and beatmatch the next track in your headphones while the audience only
+    hears the active track on the main speakers.
+
+  * HOT CUE (1 - 4):
+    Instant bookmark points inside a song (for example: intro, chorus, drop,
+    or breakdown). Pressing a saved Hot Cue immediately jumps to that moment
+    and plays from there—useful for remixing live or skipping sections.
+
+  * GAIN (also called Trim):
+    Adjusts the input loudness of a track BEFORE it enters the EQ and volume
+    fader. Use GAIN to match the base loudness of quiet and loud songs so both
+    decks hit roughly the same level on the channel meter without distorting.
+    (Think of GAIN as "level matching", and VOLUME as "fading in/out".)
+
+  * HIGH (Treble EQ - 3200 Hz):
+    Boosts or cuts high frequencies such as hi-hats, cymbals, shakers, and
+    vocal crispness. Cutting HIGH slightly helps avoid harshness when two
+    tracks play together.
+
+  * MID (Midrange EQ - 1000 Hz):
+    Boosts or cuts middle frequencies where vocals, guitars, synths, and snare
+    drums live. Turning down MID on one track while bringing up the other
+    prevents two vocals or melodies from clashing during a transition.
+
+  * LOW (Bass EQ - 250 Hz):
+    Boosts or cuts low frequencies such as kick drums and basslines. A classic
+    DJ technique ("bass swap") is to keep LOW cut on the incoming track,
+    then swap the LOW knobs at a phrase change so two basslines never muddy
+    each other.
+
+  * FILTER (LP <-> HP):
+    A sweeping tone control for smooth transitions and build-ups:
+      - LP (Low-Pass, turn left): Lets low frequencies pass and cuts highs,
+        making the sound muffled or "underwater".
+      - HP (High-Pass, turn right): Lets high frequencies pass and cuts bass,
+        creating a thin, airy build-up before a drop.
+      - Center (0): Filter bypassed (natural sound).
+
+  * CHANNEL VOLUME & PEAK METER:
+    The channel fader controls how loud a deck is in the Master mix. The bar
+    meter below it shows signal strength after EQ/FX so you can monitor
+    levels and avoid clipping.
+
+  * CROSSFADER (A <-> B):
+    Slides smoothly between Deck A (left) and Deck B (right). Center (0.5)
+    plays both decks at equal power; moving all the way left or right isolates
+    one deck.
+
+  * MASTER VOLUME:
+    Controls the final overall loudness sent to your main speakers.
+
+  * BPM (Beats Per Minute):
+    Measures the speed (tempo) of a song. For example, house music is often
+    around 120-128 BPM, while hip-hop is often 80-100 BPM.
+
+  * TEMPO & NUDGE:
+    - TEMPO permanently speeds up or slows down a deck (+/-16%) so its BPM
+      matches the other deck.
+    - NUDGE temporarily speeds up or slows down the track only while held,
+      like lightly pushing or dragging a vinyl record to line up beats.
+
+  * SYNC:
+    Automatically matches a deck's BPM (and beat phase when both decks are
+    playing) to the opposite deck so their beats hit at the exact same time.
+
+  * VINYL MODE (Scratch vs Pitch Bend):
+    Determines how the Jog Wheel behaves when dragged while playing:
+      - VINYL ON : Touching/dragging grabs and scratches the audio directly,
+                   like a real vinyl turntable.
+      - VINYL OFF: Dragging gently bends speed up or down (pitch bend)
+                   without stopping playback.
+
+  * LOOP (IN / OUT / EXIT & Auto Loop 1, 2, 4, 8):
+    Repeats a short section of a song endlessly until you click EXIT. Used to
+    extend an intro/outro for a longer transition or create tension before a
+    drop.
+
+  * FX (Effects) & FX AMOUNT:
+    Audio effects added to a deck:
+      - Echo   : Rhythmic repeating echoes synced to the track's BPM.
+      - Reverb : Spacious hall/room ambience, great for wash-out transitions.
+      - Flanger: Sweeping, jet-like phase modulation effect.
+    FX AMOUNT controls the Wet mix (how much effect is blended with the song).
+
+  * SPLIT HEADPHONE vs DUAL OUTPUT (LAPTOP + BT):
+    - SPLIT HEADPHONE: Uses one stereo jack by putting Cue on Left and Master
+      on Right (requires a physical DJ splitter cable).
+    - DUAL OUTPUT (LAPTOP + BT): Uses two separate audio devices in software
+      (such as laptop speakers + a Bluetooth speaker) either in Mirror Mode
+      (Master on both) or DJ Split Mode (Cue on Output 1, Master on Output 2).
+================================================================================
